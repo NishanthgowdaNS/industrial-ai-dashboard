@@ -1,0 +1,2834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediScan AI — Rural Healthcare Support</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #020617;
+            --surface: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --cyan: #38bdf8;
+            --cyan-glow: rgba(56, 189, 248, 0.3);
+            --green: #10b981;
+            --yellow: #f59e0b;
+            --red: #ef4444;
+            --orange: #f97316;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --sidebar-width: 260px;
+            --font-head: 'Syne', sans-serif;
+            --font-body: 'DM Sans', sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-body);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            height: 100vh;
+            position: fixed;
+            left: 0; top: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            body { padding-left: 0; }
+        }
+
+        .sidebar-logo {
+            font-family: var(--font-head);
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--cyan);
+            margin-bottom: 2.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex: 1;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0.8rem 1rem;
+            border-radius: 12px;
+            color: var(--muted);
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .sidebar-link:hover, .sidebar-link.active {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--cyan);
+        }
+
+        .sidebar-link i { width: 20px; height: 20px; }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Main Content */
+        .main-wrapper {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        @media (max-width: 1024px) {
+            .main-wrapper { margin-left: 0; }
+        }
+
+        header {
+            height: 70px;
+            background: rgba(2, 6, 23, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .menu-toggle { display: none; background: none; border: none; color: var(--text); cursor: pointer; }
+        @media (max-width: 1024px) { .menu-toggle { display: block; } }
+
+        /* Dashboard Components */
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--cyan);
+        }
+
+        .stat-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .stat-info h4 { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .stat-info p { font-size: 1.5rem; font-weight: 800; font-family: var(--font-head); }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 1200px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 1.5rem;
+            margin-bottom: 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-family: var(--font-head);
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title i { color: var(--cyan); }
+
+        /* Polished Buttons */
+        .btn-primary {
+            background: var(--cyan);
+            color: #000;
+            border-radius: 14px;
+            padding: 12px 24px;
+            font-weight: 700;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 14px var(--cyan-glow);
+        }
+
+        .btn-primary:hover {
+            background: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255,255,255,0.2);
+        }
+
+        .btn-outline {
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            border-radius: 14px;
+            padding: 10px 20px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-outline:hover {
+            background: rgba(255,255,255,0.05);
+            border-color: var(--muted);
+        }
+
+        /* History List */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .history-item {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .history-item:hover {
+            background: rgba(56, 189, 248, 0.05);
+            border-color: var(--cyan);
+            transform: scale(1.01);
+        }
+
+        /* Chat UI */
+        .chat-container {
+            height: 350px;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 16px;
+            margin-bottom: 1rem;
+        }
+
+        .chat-msg {
+            max-width: 85%;
+            padding: 0.8rem 1.2rem;
+            border-radius: 18px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .chat-msg.ai {
+            background: var(--card);
+            color: var(--text);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .chat-msg.user {
+            background: var(--cyan);
+            color: #000;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+            font-weight: 500;
+        }
+
+        /* SOS Button */
+        .sos-sidebar-btn {
+            background: var(--red);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            padding: 1rem;
+            font-weight: 800;
+            font-family: var(--font-head);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 1rem;
+            cursor: pointer;
+            animation: pulse-red 2s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* BG Grid */
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background-image:
+                linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+        /* NAV */
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(5,13,26,0.92);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+            display: flex; align-items: center; justify-content: space-between;
+            height: 64px;
+        }
+        .logo {
+            font-family: var(--font-head);
+            font-size: 1.4rem; font-weight: 800;
+            color: var(--cyan);
+            letter-spacing: -0.5px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .logo span { color: var(--text); }
+        .nav-right { display: flex; align-items: center; gap: 12px; }
+        .lang-select {
+            background: var(--card); border: 1px solid var(--border);
+            color: var(--text); border-radius: 8px;
+            padding: 6px 12px; font-family: var(--font-body);
+            font-size: 0.85rem; cursor: pointer; outline: none;
+        }
+        .nav-btn {
+            background: transparent; border: 1px solid var(--border);
+            color: var(--muted); border-radius: 8px;
+            padding: 6px 14px; font-family: var(--font-body);
+            font-size: 0.85rem; cursor: pointer;
+            transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            border-color: var(--cyan); color: var(--cyan);
+            background: rgba(0,212,255,0.06);
+        }
+        .btn-sos {
+            background: var(--red); color: white; border: none;
+            animation: pulse 2s infinite; font-weight: 700;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 68, 102, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 68, 102, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 68, 102, 0); }
+        }
+
+        @keyframes borderPulse {
+            0% { border-color: var(--red); box-shadow: 0 0 5px var(--red); }
+            50% { border-color: #ff0000; box-shadow: 0 0 20px var(--red); }
+            100% { border-color: var(--red); box-shadow: 0 0 5px var(--red); }
+        }
+
+        .loading-spinner {
+            width: 40px; height: 40px;
+            border: 4px solid rgba(0,212,255,0.1);
+            border-top: 4px solid var(--cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* MAIN */
+        main { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+        /* HERO */
+        .hero {
+            text-align: center; padding: 1rem 1rem 2.5rem;
+            animation: fadeUp 0.6s ease both;
+        }
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.25);
+            color: var(--cyan); border-radius: 50px;
+            padding: 5px 14px; font-size: 0.78rem; font-weight: 600;
+            letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1.2rem;
+        }
+        .hero h1 {
+            font-family: var(--font-head); font-size: clamp(2rem,5vw,3.2rem);
+            font-weight: 800; line-height: 1.1;
+            background: linear-gradient(135deg, #fff 30%, var(--cyan));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 0.8rem;
+        }
+        .hero p { color: var(--muted); font-size: 1.05rem; max-width: 540px; margin: 0 auto; }
+
+        /* PAGES */
+        .page { display: none; }
+        .page.active { display: block; animation: fadeUp 0.4s ease both; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* CARD */
+        .card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 1.8rem;
+            margin-bottom: 1.5rem;
+        }
+        .card-title {
+            font-family: var(--font-head); font-size: 1.1rem; font-weight: 700;
+            color: var(--cyan); margin-bottom: 1.4rem;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        /* FORM GRID */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .form-grid.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+        @media(max-width:640px){
+            .form-grid, .form-grid.cols3 { grid-template-columns: 1fr; }
+        }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group.span2 { grid-column: span 2; }
+        @media(max-width:640px){ .form-group.span2 { grid-column: span 1; } }
+        label {
+            font-size: 0.8rem; font-weight: 600; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 0.6px;
+        }
+        input, select, textarea {
+            background: var(--surface); border: 1px solid var(--border);
+            color: var(--text); border-radius: 10px;
+            padding: 10px 14px; font-family: var(--font-body); font-size: 0.95rem;
+            outline: none; transition: border-color 0.2s;
+            width: 100%;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
+        textarea { resize: vertical; min-height: 80px; }
+
+        /* SYMPTOMS GRID */
+        .symptoms-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 8px;
+        }
+        .symptom-check {
+            display: flex; align-items: center; gap: 8px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; padding: 8px 12px; cursor: pointer;
+            transition: all 0.18s; user-select: none; font-size: 0.88rem;
+        }
+        .symptom-check:hover { border-color: var(--cyan); color: var(--cyan); }
+        .symptom-check.checked {
+            background: rgba(0,212,255,0.1); border-color: var(--cyan); color: var(--cyan);
+        }
+        .symptom-check .dot {
+            width: 10px; height: 10px; border-radius: 50%;
+            border: 2px solid currentColor; flex-shrink: 0;
+        }
+        .symptom-check.checked .dot { background: var(--cyan); border-color: var(--cyan); }
+
+        /* SECTION SEPARATOR */
+        .section-sep {
+            margin: 1.8rem 0 1.4rem;
+            font-family: var(--font-head); font-size: 0.78rem; font-weight: 700;
+            color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .section-sep::after { content:''; flex:1; height:1px; background: var(--border); }
+
+        /* BUTTONS */
+        .btn-primary {
+            background: var(--cyan); color: #000;
+            border: none; border-radius: 12px;
+            padding: 14px 28px; font-family: var(--font-head);
+            font-size: 1rem; font-weight: 700; cursor: pointer;
+            transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px;
+            letter-spacing: 0.3px; justify-content: center;
+        }
+        .btn-primary:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,212,255,0.3); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        
+        .btn-outline {
+            background: transparent; color: var(--cyan);
+            border: 1px solid var(--cyan); border-radius: 12px;
+            padding: 11px 22px; font-family: var(--font-body);
+            font-size: 0.9rem; font-weight: 600; cursor: pointer;
+            transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+            justify-content: center;
+        }
+        .btn-outline:hover { background: rgba(0,212,255,0.1); }
+
+        /* LOADING */
+        .loading-overlay {
+            display: none; position: fixed; inset: 0; z-index: 200;
+            background: rgba(5,13,26,0.9); backdrop-filter: blur(8px);
+            flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+        }
+        .loading-overlay.show { display: flex; }
+        .spinner {
+            width: 56px; height: 56px; border: 3px solid var(--border);
+            border-top-color: var(--cyan); border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { font-family: var(--font-head); font-size: 1.1rem; color: var(--cyan); }
+
+        /* RESULT UI */
+        .risk-banner {
+            border-radius: 16px; padding: 1.8rem 2rem;
+            display: flex; align-items: center; gap: 1.5rem;
+            margin-bottom: 1.5rem; flex-wrap: wrap;
+        }
+        .risk-banner.LOW    { background: rgba(0,255,136,0.08); border: 1.5px solid rgba(0,255,136,0.3); }
+        .risk-banner.MEDIUM { background: rgba(255,204,0,0.08); border: 1.5px solid rgba(255,204,0,0.3); }
+        .risk-banner.HIGH   { background: rgba(255,68,102,0.08); border: 1.5px solid rgba(255,68,102,0.3); }
+        .risk-icon { font-size: 2.8rem; }
+        .risk-info h2 { font-family: var(--font-head); font-size: 1.5rem; font-weight: 800; }
+        .risk-badge {
+            margin-left: auto; padding: 8px 20px; border-radius: 50px;
+            font-family: var(--font-head); font-weight: 700; font-size: 0.95rem;
+            letter-spacing: 1px;
+        }
+        .risk-badge.LOW    { background: rgba(0,255,136,0.15); color: var(--green); border: 1px solid var(--green); }
+        .risk-badge.MEDIUM { background: rgba(255,204,0,0.15); color: var(--yellow); border: 1px solid var(--yellow); }
+        .risk-badge.HIGH   { background: rgba(255,68,102,0.15); color: var(--red); border: 1px solid var(--red); }
+
+        .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+        @media(max-width:700px){ .results-grid { grid-template-columns: 1fr; } }
+
+        .disease-item {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 12px; padding: 12px 16px; margin-bottom: 10px;
+        }
+        .disease-bar-wrap { width: 100%; height: 6px; background: var(--border); border-radius: 3px; margin-top: 8px; }
+        .disease-bar { height: 100%; border-radius: 3px; background: var(--cyan); transition: width 1s ease; }
+
+        .advice-item {
+            display: flex; gap: 10px; align-items: flex-start;
+            background: var(--surface); border-radius: 10px; padding: 10px 14px;
+            font-size: 0.9rem; line-height: 1.5; margin-bottom: 8px;
+        }
+        .advice-dot { color: var(--cyan); font-size: 1.1rem; flex-shrink: 0; }
+        
+        .file-upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255,255,255,0.02);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .file-upload-area:hover, .file-upload-area.dragover {
+            border-color: var(--cyan);
+            background: rgba(0,212,255,0.05);
+        }
+        .file-preview {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--surface);
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+        }
+
+        .doctor-card {
+            background: rgba(0,212,255,0.05); border: 1px solid rgba(0,212,255,0.2);
+            border-radius: 12px; padding: 1.2rem;
+            display: flex; align-items: flex-start; gap: 12px;
+        }
+
+        /* HISTORY */
+        .history-item {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 1.2rem 1.4rem;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+            cursor: pointer; transition: border-color 0.2s; margin-bottom: 12px;
+        }
+        .history-item:hover { border-color: var(--cyan); }
+
+        /* CHAT */
+        #chatContainer {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 12px; padding: 1rem; height: 300px;
+            overflow-y: auto; margin-bottom: 1rem;
+        }
+        .chat-msg { padding: 10px 14px; border-radius: 12px; font-size: 0.9rem; max-width: 80%; margin-bottom: 10px; }
+        .chat-msg.ai { background: rgba(0,212,255,0.1); color: var(--cyan); align-self: flex-start; }
+        .chat-msg.user { background: var(--border); color: var(--text); align-self: flex-end; margin-left: auto; }
+
+        /* STEPS */
+        .steps {
+            display: flex; gap: 0; margin-bottom: 2rem; overflow: hidden; border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        .step {
+            flex: 1; text-align: center; padding: 12px 8px; font-size: 0.82rem;
+            font-weight: 600; color: var(--muted); background: var(--card);
+            transition: all 0.2s; font-family: var(--font-head);
+        }
+        .step.active { background: rgba(0,212,255,0.1); color: var(--cyan); }
+
+        .disclaimer {
+            background: rgba(255,140,66,0.07); border: 1px solid rgba(255,140,66,0.25);
+            border-radius: 10px; padding: 10px 14px;
+            font-size: 0.82rem; color: var(--orange); margin-top: 1.4rem;
+            display: flex; gap: 8px; align-items: flex-start; line-height: 1.5;
+        }
+        .disclaimer-banner {
+            background: rgba(255, 140, 66, 0.15);
+            border-bottom: 1px solid rgba(255, 140, 66, 0.3);
+            color: var(--orange);
+            padding: 8px 1.5rem;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            position: sticky;
+            top: 64px;
+            z-index: 90;
+            backdrop-filter: blur(8px);
+        }
+        .nearby-services-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 1.5rem;
+        }
+        .service-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .service-btn:hover {
+            border-color: var(--cyan);
+            background: rgba(0,212,255,0.05);
+            transform: translateY(-2px);
+        }
+        .service-btn .icon {
+            font-size: 2rem;
+        }
+        .service-btn span {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        /* Login Enhancements */
+        .login-container {
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #050d1a;
+            overflow: hidden;
+        }
+
+        .login-bg-glow {
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            background: radial-gradient(circle at center, rgba(0, 212, 255, 0.15) 0%, transparent 70%);
+            animation: rotateGlow 20s linear infinite;
+        }
+
+        @keyframes rotateGlow {
+            0% { transform: translate(-25%, -25%) rotate(0deg); }
+            100% { transform: translate(-25%, -25%) rotate(360deg); }
+        }
+
+        .login-card {
+            position: relative;
+            max-width: 420px;
+            width: 100%;
+            background: rgba(10, 22, 40, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 212, 255, 0.1);
+            animation: loginEntrance 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: hidden;
+        }
+
+        @keyframes loginEntrance {
+            0% { opacity: 0; transform: translateY(30px) scale(0.95); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            box-shadow: 0 0 15px var(--cyan);
+            z-index: 5;
+            animation: scanMove 3s ease-in-out infinite;
+            opacity: 0.5;
+        }
+
+        @keyframes scanMove {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+
+        .login-input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-input-group input {
+            width: 100%;
+            background: rgba(5, 13, 26, 0.5);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: var(--text);
+            font-family: var(--font-body);
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        .login-input-group input:focus {
+            border-color: var(--cyan);
+            background: rgba(0, 212, 255, 0.05);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.1);
+        }
+
+        .login-btn-unique {
+            width: 100%;
+            background: linear-gradient(135deg, var(--cyan), var(--cyan2));
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            font-weight: 800;
+            font-family: var(--font-head);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-btn-unique:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .login-btn-unique::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.2), transparent);
+            transform: rotate(45deg);
+            transition: 0.5s;
+        }
+
+        .login-btn-unique:hover::after {
+            left: 100%;
+        }
+        /* Dashboard Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 1.5rem;
+            align-items: start;
+        }
+        @media (max-width: 1024px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+
+        .sidebar-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .action-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        .action-card:hover {
+            border-color: var(--cyan);
+            background: rgba(0, 212, 255, 0.05);
+            transform: translateY(-3px);
+        }
+        .action-card i { color: var(--cyan); }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
+        }
+        .stat-value { font-size: 1.2rem; font-weight: 700; color: var(--cyan); }
+        .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; margin-top: 4px; }
+
+        /* Login/Register Toggle */
+        .auth-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        .auth-toggle-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-family: var(--font-head);
+            font-weight: 700;
+            cursor: pointer;
+            padding-bottom: 5px;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        .auth-toggle-btn.active {
+            color: var(--cyan);
+            border-bottom-color: var(--cyan);
+        }
+        .highlight-fill {
+            border-color: var(--green) !important;
+            background: rgba(16, 185, 129, 0.05) !important;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2) !important;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Overlay -->
+    <!-- Toast Container -->
+    <div id="toastContainer" style="position: fixed; bottom: 2rem; right: 2rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem;"></div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText" data-t="processing">Analyzing Patient Data...</div>
+        <div id="loadingSubText" style="font-size: 0.8rem; color: var(--cyan); margin-top: 10px; opacity: 0.8;">This usually takes 5-10 seconds...</div>
+    </div>
+
+    <!-- Navigation -->
+    <!-- Login/Register Page -->
+    <div id="loginPage" class="login-container">
+        <div class="login-bg-glow"></div>
+        <div class="login-card">
+            <div class="scan-line"></div>
+            
+            <div class="logo" style="justify-content: center; margin-bottom: 1.5rem; font-size: 2.2rem;">
+                <i data-lucide="activity" class="w-10 h-10"></i> Medi<span>Scan AI</span>
+            </div>
+
+            <div class="auth-toggle">
+                <button class="auth-toggle-btn active" id="toggleLogin">Login</button>
+                <button class="auth-toggle-btn" id="toggleRegister">Register</button>
+            </div>
+            
+            <div id="loginFormView">
+                <div style="text-align: center; margin-bottom: 2rem;">
+                    <h2 style="font-family: var(--font-head); font-size: 1.4rem; color: var(--text);">Identity Verification</h2>
+                    <p style="color: var(--muted); font-size: 0.8rem;">Access your medical intelligence</p>
+                </div>
+                <div class="login-input-group">
+                    <label style="display: block; font-size: 0.7rem; color: var(--cyan); margin-bottom: 6px; font-weight: 600; text-transform: uppercase;">Full Name</label>
+                    <input type="text" id="loginName" placeholder="Enter your name">
+                </div>
+                <div class="login-input-group">
+                    <label style="display: block; font-size: 0.7rem; color: var(--cyan); margin-bottom: 6px; font-weight: 600; text-transform: uppercase;">Access Code</label>
+                    <input type="password" id="loginPass" placeholder="Enter code">
+                </div>
+                <button id="loginBtn" class="login-btn-unique">Authorize Access</button>
+                <div style="margin-top: 1rem; text-align: center;">
+                    <button id="demoLoginBtn" style="background: none; border: 1px solid var(--cyan); color: var(--cyan); padding: 8px 16px; border-radius: 8px; font-size: 0.75rem; cursor: pointer; transition: all 0.3s ease; width: 100%;">
+                        Try Demo Access (No Account Needed)
+                    </button>
+                    <p style="font-size: 0.6rem; color: var(--muted); margin-top: 0.5rem;">Or use: <b>Admin</b> / <b>1234</b></p>
+                </div>
+            </div>
+
+            <div id="registerFormView" style="display: none;">
+                <div style="text-align: center; margin-bottom: 2rem;">
+                    <h2 style="font-family: var(--font-head); font-size: 1.4rem; color: var(--text);">Create Account</h2>
+                    <p style="color: var(--muted); font-size: 0.8rem;">Join MediScan AI today</p>
+                </div>
+                <div class="login-input-group">
+                    <label style="display: block; font-size: 0.7rem; color: var(--cyan); margin-bottom: 6px; font-weight: 600; text-transform: uppercase;">Full Name</label>
+                    <input type="text" id="regName" placeholder="Enter your full name">
+                </div>
+                <div class="login-input-group">
+                    <label style="display: block; font-size: 0.75rem; color: var(--cyan); margin-bottom: 6px; font-weight: 600; text-transform: uppercase;">Set Access Code</label>
+                    <input type="password" id="regPass" placeholder="Create a code">
+                </div>
+                <button id="registerBtn" class="login-btn-unique">Register Now</button>
+            </div>
+            
+            <div style="margin-top: 2rem; text-align: center; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 1.5rem;">
+                <p style="font-size: 0.65rem; color: var(--muted);">Encrypted Connection Active • Rural Support v2.0</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="sidebar">
+        <div class="sidebar-logo">
+            <i data-lucide="activity" class="w-8 h-8"></i> Medi<span>Scan AI</span>
+        </div>
+        
+        <div class="sidebar-nav">
+            <a class="sidebar-link active" id="navDashboard" onclick="showPage('dashboard')">
+                <i data-lucide="layout-dashboard"></i> <span data-t="dashboard">Dashboard</span>
+            </a>
+            <a class="sidebar-link" id="navPredict" onclick="showPage('predict')">
+                <i data-lucide="activity"></i> <span data-t="new_analysis">New Analysis</span>
+            </a>
+            <a class="sidebar-link" id="navHistory" onclick="showPage('history')">
+                <i data-lucide="history"></i> <span data-t="history">Patient History</span>
+            </a>
+            <a class="sidebar-link" id="navNearby" onclick="showPage('nearby')">
+                <i data-lucide="map-pin"></i> <span data-t="nearby_services">Nearby Services</span>
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <button id="sosBtnSidebar" class="sos-sidebar-btn" onclick="toggleSosModal()">
+                <i data-lucide="alert-circle"></i> SOS EMERGENCY
+            </button>
+            <a class="sidebar-link" id="logoutBtn" style="margin-top: 1rem; color: var(--red);">
+                <i data-lucide="log-out"></i> Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Wrapper -->
+    <div id="appContent" class="main-wrapper" style="display: none;">
+        <header>
+            <div class="header-left">
+                <button class="menu-toggle" onclick="toggleSidebar()">
+                    <i data-lucide="menu"></i>
+                </button>
+                <h2 id="pageTitle" style="font-family: var(--font-head); font-size: 1.2rem;">Dashboard</h2>
+            </div>
+            
+            <div class="nav-right">
+                <select class="lang-select" id="langSelect">
+                    <option value="en">🇬🇧 English</option>
+                    <option value="hi">🇮🇳 हिन्दी</option>
+                    <option value="kn">🇮🇳 ಕನ್ನಡ</option>
+                    <option value="te">🇮🇳 తెలుగు</option>
+                    <option value="ta">🇮🇳 தமிழ்</option>
+                </select>
+                <div style="display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); padding: 5px 15px; border-radius: 50px; border: 1px solid var(--border);">
+                    <div style="width: 32px; height: 32px; background: var(--cyan); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #000; font-weight: 800;">
+                        <span id="userInitial">U</span>
+                    </div>
+                    <span id="userNameDisplay" style="font-size: 0.9rem; font-weight: 600;">User</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="disclaimer-banner">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            <span data-t="banner_disclaimer">This is not a medical diagnosis. Consult a certified doctor.</span>
+        </div>
+
+        <main style="max-width: 1400px; width: 100%; margin: 0 auto; padding: 2rem;">
+            <!-- ============ DASHBOARD PAGE ============ -->
+            <div class="page active" id="pageDashboard">
+                <div class="dashboard-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: rgba(56, 189, 248, 0.1); color: var(--cyan);">
+                            <i data-lucide="file-text"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4>Total Analyses</h4>
+                            <p id="statTotal">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--green);">
+                            <i data-lucide="check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4>Low Risk Cases</h4>
+                            <p id="statLow">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: rgba(239, 68, 68, 0.1); color: var(--red);">
+                            <i data-lucide="alert-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4>High Risk Cases</h4>
+                            <p id="statHigh">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="main-column" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title"><i data-lucide="trending-up"></i> Health Trends</div>
+                                <div style="display: flex; gap: 8px;">
+                                    <button class="trend-tab active btn-outline" style="padding: 6px 12px; font-size: 0.75rem;" data-chart="bp">BP</button>
+                                    <button class="trend-tab btn-outline" style="padding: 6px 12px; font-size: 0.75rem;" data-chart="sugar">Sugar</button>
+                                </div>
+                            </div>
+                            <div style="height: 350px;">
+                                <canvas id="trendsChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title"><i data-lucide="clock"></i> Recent Activity</div>
+                                <button class="btn-outline" style="font-size: 0.8rem;" onclick="showPage('history')">View All</button>
+                            </div>
+                            <div id="historyListDashboard" class="history-list">
+                                <!-- Recent history items -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-column" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        <div class="card" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
+                            <div style="padding: 1.5rem; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02);">
+                                <div class="card-title"><i data-lucide="message-square"></i> AI Health Assistant</div>
+                            </div>
+                            <div id="chatContainerDashboard" class="chat-container">
+                                <div class="chat-msg ai">Hello! I'm your MediScan AI assistant. How can I help you today?</div>
+                            </div>
+                            <div style="padding: 1rem; background: rgba(255,255,255,0.02); display: flex; gap: 8px;">
+                                <input type="text" id="chatInputDashboard" placeholder="Ask anything..." style="border-radius: 12px;">
+                                <button id="sendChatBtnDashboard" class="btn-primary" style="padding: 10px; border-radius: 12px; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center;">
+                                    <i data-lucide="send" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-title" style="margin-bottom: 1.2rem;"><i data-lucide="zap"></i> Quick Actions</div>
+                            <div style="display: grid; grid-template-columns: 1fr; gap: 10px;">
+                                <button class="btn-primary w-full" onclick="showPage('predict')">
+                                    <i data-lucide="plus-circle"></i> New Health Scan
+                                </button>
+                                <button class="btn-outline w-full" onclick="showPage('nearby')">
+                                    <i data-lucide="map-pin"></i> Find Nearby Services
+                                </button>
+                                <button class="btn-outline w-full" onclick="findNearby('ambulance')">
+                                    <i data-lucide="truck"></i> Request Ambulance
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ PREDICT PAGE ============ -->
+            <div class="page" id="pagePredict">
+                <div class="card" style="max-width: 900px; margin: 0 auto;">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="clipboard-list"></i> Patient Assessment</div>
+                        <div class="steps" style="display: flex; gap: 1rem; border: none; margin-bottom: 0;">
+                            <div class="step active" style="background: none; border-bottom: 2px solid var(--cyan); padding: 5px 10px;">1. Info</div>
+                            <div class="step" style="background: none; padding: 5px 10px;">2. Vitals</div>
+                            <div class="step" style="background: none; padding: 5px 10px;">3. Symptoms</div>
+                        </div>
+                    </div>
+
+            <form id="patientForm" novalidate>
+                <div class="section-sep">Personal Details</div>
+                <div class="form-grid">
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label data-t="full_name">Full Name</label>
+                        <input type="text" name="full_name" placeholder="e.g. John Doe">
+                    </div>
+                    <div class="form-group">
+                        <label data-t="age">Age</label>
+                        <input type="number" name="age" min="0" max="120" placeholder="e.g. 35">
+                    </div>
+                    <div class="form-group">
+                        <label data-t="gender">Gender</label>
+                        <select name="gender">
+                            <option value="male" data-t="male">Male</option>
+                            <option value="female" data-t="female">Female</option>
+                            <option value="other" data-t="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="section-sep">Physical Metrics</div>
+                <div class="form-grid cols3">
+                    <div class="form-group">
+                        <label data-t="weight">Weight (kg)</label>
+                        <input type="number" name="weight" step="0.1" placeholder="e.g. 70">
+                    </div>
+                    <div class="form-group">
+                        <label data-t="height">Height (cm)</label>
+                        <input type="number" name="height" step="0.1" placeholder="e.g. 170">
+                    </div>
+                    <div class="form-group">
+                        <label data-t="hemoglobin">Hemoglobin (g/dL)</label>
+                        <input type="number" name="hemoglobin" step="0.1" placeholder="e.g. 13.5">
+                    </div>
+                </div>
+
+                <div class="section-sep">Vital Signs</div>
+                <div class="form-grid cols3">
+                    <div class="form-group">
+                        <label data-t="bp_sys">BP Systolic</label>
+                        <input type="number" name="bp_sys" placeholder="e.g. 120">
+                    </div>
+                    <div class="form-group">
+                        <label data-t="bp_dia">BP Diastolic</label>
+                        <input type="number" name="bp_dia" placeholder="e.g. 80">
+                    </div>
+                    <div class="form-group">
+                        <label data-t="sugar">Blood Sugar (mg/dL)</label>
+                        <input type="number" name="sugar" placeholder="e.g. 95">
+                    </div>
+                </div>
+
+                <div class="section-sep">Symptoms & Notes</div>
+                <div class="card" style="background: rgba(0,0,0,0.1); border-style: dashed; margin-bottom: 1rem;">
+                    <div id="symptomsGrid" class="symptoms-grid">
+                        <!-- Symptoms checkboxes -->
+                    </div>
+                </div>
+                
+                <div class="section-sep">Medical Reports (Optional)</div>
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <div class="file-upload-area" id="dropZone">
+                        <i data-lucide="upload-cloud" style="width: 40px; height: 40px; color: var(--cyan);"></i>
+                        <p style="font-size: 0.9rem; font-weight: 600;">Click or Drag & Drop Reports</p>
+                        <p style="font-size: 0.7rem; color: var(--muted);">PDF, JPG, PNG (Max 5MB)</p>
+                        <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png" style="display: none;">
+                    </div>
+                    <div id="fileList"></div>
+                </div>
+
+                <div class="form-group">
+                    <label data-t="additional_notes">Additional Notes</label>
+                    <textarea name="symptoms_text" placeholder="Describe any other issues..."></textarea>
+                </div>
+
+                <div style="margin-top: 2rem; display: flex; justify-content: flex-end;">
+                    <button type="submit" class="btn-primary" style="padding: 15px 40px; font-size: 1.1rem;">
+                        <i data-lucide="sparkles"></i> Run AI Diagnostics
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+            <!-- ============ RESULT PAGE ============ -->
+            <div class="page" id="pageResult">
+                <div style="max-width: 1000px; margin: 0 auto;">
+                    <button class="btn-outline" onclick="showPage('dashboard')" style="margin-bottom: 1.5rem;">
+                        <i data-lucide="arrow-left"></i> Back to Dashboard
+                    </button>
+
+                    <div id="riskBanner" class="risk-banner">
+                        <div id="riskIcon" class="risk-icon">✅</div>
+                        <div class="risk-info">
+                            <h2 id="riskDescription">Analysis Complete</h2>
+                            <p style="opacity: 0.8; font-size: 0.9rem;">Based on provided metrics and symptoms.</p>
+                        </div>
+                        <div id="riskBadge" class="risk-badge">LOW</div>
+                    </div>
+
+                    <div class="results-grid">
+                        <div class="card">
+                            <div class="card-title"><i data-lucide="activity"></i> Probability Analysis</div>
+                            <div id="conditionsList" style="margin-top: 1rem;">
+                                <!-- AI conditions -->
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-title"><i data-lucide="lightbulb"></i> AI Recommendations</div>
+                            <div id="recommendationsList" style="margin-top: 1rem;">
+                                <!-- AI recommendations -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-top: 1.5rem;">
+                        <div class="card-title"><i data-lucide="user-check"></i> Specialist Consultation</div>
+                        <div class="doctor-card" style="margin-top: 1rem;">
+                            <div style="width: 60px; height: 60px; border-radius: 50%; background: var(--cyan); display: flex; align-items: center; justify-content: center; color: #000;">
+                                <i data-lucide="user" class="w-8 h-8"></i>
+                            </div>
+                            <div style="flex: 1;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                    <h3 id="doctorType" style="font-family: var(--font-head); font-size: 1.2rem;">General Physician</h3>
+                                    <span id="urgencyBadge" style="padding: 4px 12px; border-radius: 50px; background: rgba(255,255,255,0.1); font-size: 0.7rem; font-weight: 700;">ROUTINE</span>
+                                </div>
+                                <p id="doctorReason" style="font-size: 0.9rem; color: var(--muted); margin-top: 5px;">Consult for routine checkup based on symptoms.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-top: 1.5rem; background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2);">
+                        <div class="card-title" style="color: var(--green);"><i data-lucide="check-square"></i> Official Medical Diagnosis</div>
+                        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1rem;">Registered doctors can provide an official diagnosis here.</p>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="officialDiagnosisInput" placeholder="Enter official diagnosis..." style="flex: 1;">
+                            <button id="saveDiagnosisBtn" class="btn-primary" style="background: var(--green); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);">Save</button>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+                        <button class="btn-primary" onclick="generateReport()" style="flex: 1; min-width: 200px;">
+                            <i data-lucide="download"></i> Download Full Report
+                        </button>
+                        <button class="btn-outline" onclick="showPage('nearby')" style="flex: 1; min-width: 200px;">
+                            <i data-lucide="map-pin"></i> Find Nearby Help
+                        </button>
+                        <button class="btn-outline" onclick="window.print()" style="flex: 1; min-width: 200px;">
+                            <i data-lucide="printer"></i> Print Analysis
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ HISTORY PAGE ============ -->
+            <div class="page" id="pageHistory">
+                <div style="max-width: 1000px; margin: 0 auto;">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="history"></i> Patient Records</div>
+                            <div style="display: flex; gap: 10px;">
+                                <input type="text" placeholder="Search patients..." style="width: 200px; padding: 6px 12px; font-size: 0.8rem;">
+                                <button class="btn-outline" style="padding: 6px 12px;"><i data-lucide="filter" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+                        <div id="historyList" class="history-list">
+                            <!-- Full history items -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ NEARBY SERVICES PAGE ============ -->
+            <div class="page" id="pageNearby">
+                <div style="max-width: 1000px; margin: 0 auto;">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="map-pin"></i> <span data-t="nearby_services">Nearby Medical Services</span></div>
+                        </div>
+                        <p style="color: var(--muted); margin-bottom: 2rem;" data-t="nearby_desc">Find the closest medical facilities and pharmacies in your area.</p>
+                        
+                        <div class="nearby-services-grid">
+                            <div class="service-btn" onclick="openNearby('hospital')">
+                                <div class="icon">🏥</div>
+                                <span data-t="find_hospital">Hospitals</span>
+                            </div>
+                            <div class="service-btn" onclick="openNearby('pharmacy')">
+                                <div class="icon">💊</div>
+                                <span data-t="find_pharmacy">Pharmacies</span>
+                            </div>
+                            <div class="service-btn" onclick="openNearby('clinic')">
+                                <div class="icon">🩺</div>
+                                <span>Clinics</span>
+                            </div>
+                            <div class="service-btn" onclick="openNearby('laboratory')">
+                                <div class="icon">🔬</div>
+                                <span>Labs</span>
+                            </div>
+                            <div class="service-btn" onclick="openNearby('blood+bank')">
+                                <div class="icon">🩸</div>
+                                <span>Blood Banks</span>
+                            </div>
+                            <div class="service-btn" onclick="findNearby('ambulance')">
+                                <div class="icon">🚑</div>
+                                <span data-t="find_ambulance">Ambulance</span>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 3rem; padding: 2rem; background: rgba(0,212,255,0.05); border-radius: 16px; border: 1px solid rgba(0,212,255,0.1);">
+                            <h3 style="font-family: var(--font-head); margin-bottom: 1rem;" data-t="emergency_contacts">Emergency Contacts</h3>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                                <div style="display: flex; align-items: center; gap: 12px; cursor: pointer;" onclick="window.location.href='tel:108'">
+                                    <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--red); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800;">108</div>
+                                    <div>
+                                        <div style="font-size: 0.8rem; font-weight: 700;" data-t="ambulance">Ambulance</div>
+                                        <div style="font-size: 0.7rem; color: var(--muted);">National Emergency</div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 12px; cursor: pointer;" onclick="window.location.href='tel:104'">
+                                    <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--cyan); display: flex; align-items: center; justify-content: center; color: #000; font-weight: 800;">104</div>
+                                    <div>
+                                        <div style="font-size: 0.8rem; font-weight: 700;" data-t="health_helpline">Health Helpline</div>
+                                        <div style="font-size: 0.7rem; color: var(--muted);">Medical Advice</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        <!-- Health Trends (Moved to Dashboard) -->
+
+        <!-- AI Chat (Moved to Dashboard) -->
+    </main>
+
+    <!-- SOS Modal -->
+    <div id="sosModal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="card" style="max-width: 450px; text-align: center; margin-bottom: 0; border: 2px solid var(--red); animation: borderPulse 1s infinite;">
+            <div id="sosInitial">
+                <div style="width: 80px; height: 80px; background: rgba(255,68,102,0.1); color: var(--red); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+                    <i data-lucide="phone-call" class="w-10 h-10"></i>
+                </div>
+                <h2 style="font-family: var(--font-head); font-size: 1.5rem; margin-bottom: 1rem; color: var(--red);" data-t="sos_alert">EMERGENCY SOS</h2>
+                <p style="color: var(--text); margin-bottom: 1.5rem;" data-t="sos_message">Emergency services and your primary contact have been notified of your location and health status.</p>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.5rem;">
+                    <button class="btn-primary" style="background: var(--red);" onclick="simulateEmergencyCall()">📞 Call 108</button>
+                    <button class="btn-outline" onclick="findNearby('hospital')">🏥 Nearby Hospital</button>
+                    <button class="btn-outline" onclick="findNearby('pharmacy')">💊 Nearby Pharmacy</button>
+                    <button class="btn-outline" onclick="findNearby('ambulance')">🚑 Track Ambulance</button>
+                </div>
+
+                <button id="closeSosBtn" class="btn-outline w-full">CANCEL SOS</button>
+            </div>
+            
+            <div id="sosSending" class="hidden">
+                <div class="loading-spinner" style="margin: 2rem auto;"></div>
+                <h3 style="color: var(--cyan);">Sending Emergency Alerts...</h3>
+                <p style="font-size: 0.85rem; color: var(--muted); margin-top: 1rem;">Notifying local authorities and emergency contacts with your GPS coordinates.</p>
+            </div>
+
+            <div id="sosSent" class="hidden">
+                <div style="width: 60px; height: 60px; background: rgba(0,255,136,0.1); color: var(--green); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem;">
+                    <i data-lucide="check-circle" class="w-8 h-8"></i>
+                </div>
+                <h3 style="color: var(--green);">Alerts Sent Successfully</h3>
+                <p style="font-size: 0.85rem; color: var(--text); margin-top: 1rem;">Help is on the way. Please stay calm and wait at your current location.</p>
+                <button class="btn-primary w-full" style="margin-top: 1.5rem;" onclick="toggleSosModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ambulance Tracking Modal -->
+    <div id="ambulanceModal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="card" style="max-width: 500px; width: 100%; margin-bottom: 0;">
+            <div class="card-title">🚑 Ambulance Tracking</div>
+            <div style="background: var(--surface); border-radius: 12px; height: 250px; margin-bottom: 1rem; position: relative; overflow: hidden; border: 1px solid var(--border);">
+                <!-- Mock Map -->
+                <div id="mockMap" style="position: absolute; inset: 0; background: #1a3050;">
+                    <div id="ambulanceMarker" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--red); transition: all 1s linear;">
+                        <i data-lucide="truck" class="w-8 h-8"></i>
+                    </div>
+                    <div style="position: absolute; top: 20%; left: 20%; color: var(--cyan);">
+                        <i data-lucide="map-pin" class="w-6 h-6"></i>
+                    </div>
+                </div>
+                <div style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.6); padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">
+                    Live Tracking Active
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px; background: rgba(0,212,255,0.1); padding: 12px; border-radius: 10px; margin-bottom: 1rem;">
+                <div style="font-size: 1.5rem;">📞</div>
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--muted);">Ambulance Contact</div>
+                    <div style="font-weight: 700; color: var(--cyan);">+91 98765 43210</div>
+                </div>
+                <button class="btn-primary" style="margin-left: auto; padding: 8px 16px; font-size: 0.85rem;" onclick="window.location.href='tel:+919876543210'">Call Now</button>
+            </div>
+            <button id="closeAmbulanceBtn" class="btn-outline w-full">Close Tracking</button>
+        </div>
+    </div>
+
+    </div> <!-- End appContent -->
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script type="module">
+        import { GoogleGenAI } from "https://esm.sh/@google/genai";
+
+        // --- Translations ---
+        const translations = {
+            en: {
+                language_name: "English",
+                sos: "SOS",
+                hero_title: "AI-Based Disease Prediction",
+                hero_sub: "Enter patient data to get instant AI-driven disease risk analysis, health advice, and doctor referral recommendations.",
+                patient_info: "Patient Information",
+                age: "Age",
+                gender: "Gender",
+                male: "Male",
+                female: "Female",
+                other: "Other",
+                weight: "Weight (kg)",
+                height: "Height (cm)",
+                hemoglobin: "Hemoglobin (g/dL)",
+                bp: "Blood Pressure (S/D)",
+                sugar: "Blood Sugar (mg/dL)",
+                vitals: "Vitals & Lab Values",
+                upload_report: "Upload Lab Report (.txt)",
+                upload_hint: "AI will extract data from your report automatically.",
+                symptoms: "Symptoms",
+                select_symptoms: "Select all that apply",
+                additional_notes: "Additional Notes",
+                analyze: "Analyze Health Risk",
+                history: "Patient History",
+                no_history: "No records yet",
+                processing: "MediScan AI is analyzing your data...",
+                risk_level: "Overall Risk",
+                top_conditions: "Top Predicted Conditions",
+                clinical_summary: "Clinical Summary",
+                recommendations: "Recommendations",
+                referral: "Doctor Referral",
+                nearby_services: "Nearby Services",
+                find_hospital: "Hospitals",
+                find_pharmacy: "Pharmacies",
+                find_ambulance: "Ambulance",
+                download_report: "Download Report",
+                health_trends: "Health Trends",
+                ai_chat: "AI Health Assistant",
+                dashboard: "Dashboard",
+                health_dashboard: "Health Dashboard",
+                welcome_back: "Welcome back",
+                new_analysis: "New Analysis",
+                view_history: "View History",
+                sos_emergency: "SOS Emergency",
+                recent_history: "Recent History",
+                quick_services: "Quick Services",
+                sos_alert: "EMERGENCY SOS",
+                sos_message: "Emergency services and your primary contact have been notified of your location and health status.",
+                banner_disclaimer: "This is not a medical diagnosis. Consult a certified doctor.",
+                assessment_result: "Assessment Result",
+                full_name: "Full Name",
+                doctor_visit: "Record Doctor Visit",
+                official_diagnosis: "Official Medical Diagnosis",
+                nearby_desc: "Find the closest medical facilities and pharmacies in your area.",
+                emergency_contacts: "Emergency Contacts",
+                health_helpline: "Health Helpline",
+                ambulance: "Ambulance",
+                symptoms_list: ["Fever","Cough","Fatigue","Headache","Chest Pain","Shortness of Breath","Nausea","Vomiting","Abdominal Pain","Joint Pain","Back Pain","Dizziness","Frequent Urination","Excessive Thirst","Weight Loss","Swelling","Blurred Vision","Palpitations","Loss of Appetite","Skin Rash"]
+            },
+            hi: {
+                language_name: "Hindi",
+                sos: "आपातकालीन",
+                hero_title: "AI आधारित रोग पूर्वानुमान",
+                hero_sub: "रोगी का डेटा दर्ज करें और तुरंत AI-आधारित रोग जोखिम विश्लेषण प्राप्त करें।",
+                patient_info: "रोगी की जानकारी",
+                age: "आयु",
+                gender: "लिंग",
+                male: "पुरुष",
+                female: "महिला",
+                other: "अन्य",
+                weight: "वजन (किग्रा)",
+                height: "ऊंचाई (सेमी)",
+                hemoglobin: "हीमोग्लोबिन",
+                bp: "रक्तचाप",
+                sugar: "रक्त शर्करा",
+                vitals: "जीवन-लक्षण",
+                upload_report: "लैब रिपोर्ट अपलोड करें (.txt)",
+                upload_hint: "AI आपकी रिपोर्ट से डेटा स्वचालित रूप से निकाल लेगा।",
+                symptoms: "लक्षण",
+                select_symptoms: "सभी लागू होने वाले चुनें",
+                additional_notes: "अतिरिक्त नोट्स",
+                analyze: "स्वास्थ्य जोखिम का विश्लेषण करें",
+                history: "रोगी का इतिहास",
+                no_history: "अभी तक कोई रिकॉर्ड नहीं",
+                processing: "MediScan AI आपके डेटा का विश्लेषण कर रहा है...",
+                risk_level: "कुल जोखिम",
+                top_conditions: "शीर्ष अनुमानित स्थितियां",
+                clinical_summary: "नैदानिक सारांश",
+                recommendations: "सिफारिशें",
+                referral: "डॉक्टर रेफरल",
+                nearby_services: "पास की सेवाएं",
+                find_hospital: "अस्पताल",
+                find_pharmacy: "दवा की दुकानें",
+                find_ambulance: "एम्बुलेंस",
+                download_report: "रिपोर्ट डाउनलोड करें",
+                health_trends: "स्वास्थ्य रुझान",
+                ai_chat: "AI स्वास्थ्य सहायक",
+                dashboard: "डैशबोर्ड",
+                health_dashboard: "स्वास्थ्य डैशबोर्ड",
+                welcome_back: "वापसी पर स्वागत है",
+                new_analysis: "नया विश्लेषण",
+                view_history: "इतिहास देखें",
+                sos_emergency: "SOS आपातकालीन",
+                recent_history: "हालिया इतिहास",
+                quick_services: "त्वरित सेवाएं",
+                sos_alert: "आपातकालीन एसओएस",
+                sos_message: "आपातकालीन सेवाओं और आपके प्राथमिक संपर्क को सूचित कर दिया गया है।",
+                banner_disclaimer: "यह एक चिकित्सा निदान नहीं है। प्रमाणित डॉक्टर से परामर्श करें।",
+                assessment_result: "मूल्यांकन परिणाम",
+                full_name: "पूरा नाम",
+                symptoms_list: ["बुखार","खांसी","थकान","सिरदर्द","सीने में दर्द","सांस लेने में तकलीफ","मतली","उल्टी","पेट दर्द","जोड़ों का दर्द","पीठ दर्द","चक्कर आना","बार-बार पेशाब","अत्यधिक प्यास","वजन घटना","सूजन","धुंधली दृष्टि","धड़कन","भूख न लगना","त्वचा पर दाने"]
+            },
+            kn: {
+                language_name: "Kannada",
+                sos: "ತುರ್ತು",
+                hero_title: "AI ಆಧಾರಿತ ರೋಗ ಮುನ್ಸೂಚನೆ",
+                hero_sub: "ರೋಗಿಯ ಮಾಹಿತಿ ನಮೂದಿಸಿ ತ್ವರಿತ AI ವಿಶ್ಲೇಷಣೆ ಪಡೆಯಿರಿ.",
+                patient_info: "ರೋಗಿಯ ಮಾಹಿತಿ",
+                age: "ವಯಸ್ಸು",
+                gender: "ಲಿಂಗ",
+                male: "ಪುರುಷ",
+                female: "ಮಹಿಳೆ",
+                other: "ಇತರೆ",
+                weight: "ತೂಕ (ಕೆಜಿ)",
+                height: "ಎತ್ತರ (ಸೆಂಮೀ)",
+                hemoglobin: "ಹಿಮೋಗ್ಲೋಬಿನ್",
+                bp: "ರಕ್ತದೊತ್ತಡ",
+                sugar: "ರಕ್ತದ ಸಕ್ಕರೆ",
+                vitals: "ಜೀವ ಚಿಹ್ನೆಗಳು",
+                upload_report: "ಲ್ಯಾಬ್ ವರದಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ (.txt)",
+                upload_hint: "AI ನಿಮ್ಮ ವರದಿಯಿಂದ ಡೇಟಾವನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಹೊರತೆಗೆಯುತ್ತದೆ.",
+                symptoms: "ಲಕ್ಷಣಗಳು",
+                select_symptoms: "ಅನ್ವಯವಾಗುವ ಎಲ್ಲವನ್ನೂ ಆರಿಸಿ",
+                additional_notes: "ಹೆಚ್ಚುವರಿ ಟಿಪ್ಪಣಿಗಳು",
+                analyze: "ಆರೋಗ್ಯದ ಅಪಾಯವನ್ನು ವಿಶ್ಲೇಷಿಸಿ",
+                history: "ರೋಗಿಯ ಇತಿಹಾಸ",
+                no_history: "ಇನ್ನೂ ಯಾವುದೇ ದಾಖಲೆಗಳಿಲ್ಲ",
+                processing: "MediScan AI ನಿಮ್ಮ ಡೇಟಾವನ್ನು ವಿಶ್ಲೇಷಿಸುತ್ತಿದೆ...",
+                risk_level: "ಒಟ್ಟಾರೆ ಅಪಾಯ",
+                top_conditions: "ಉನ್ನತ ಮುನ್ಸೂಚಿತ ಪರಿಸ್ಥಿತಿಗಳು",
+                clinical_summary: "ವೈದ್ಯಕೀಯ ಸಾರಾಂಶ",
+                recommendations: "ಶಿಫಾರಸುಗಳು",
+                referral: "ವೈದ್ಯರ ಉಲ್ಲೇಖ",
+                find_hospital: "ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆಗಳು",
+                find_pharmacy: "ಹತ್ತಿರದ ಔಷಧಾಲಯಗಳು",
+                find_ambulance: "ಹತ್ತಿರದ ಆಂಬ್ಯುಲೆನ್ಸ್",
+                download_report: "ವರದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+                health_trends: "ಆರೋಗ್ಯ ಪ್ರವೃತ್ತಿಗಳು",
+                ai_chat: "AI ಆರೋಗ್ಯ ಸಹಾಯಕ",
+                dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+                health_dashboard: "ಆರೋಗ್ಯ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+                welcome_back: "ಮರಳಿ ಸ್ವಾಗತ",
+                new_analysis: "ಹೊಸ ವಿಶ್ಲೇಷಣೆ",
+                view_history: "ಇತಿಹಾಸ ವೀಕ್ಷಿಸಿ",
+                sos_emergency: "SOS ತುರ್ತು",
+                recent_history: "ಇತ್ತೀಚಿನ ಇತಿಹಾಸ",
+                quick_services: "ತ್ವರಿತ ಸೇವೆಗಳು",
+                sos_alert: "ತುರ್ತು ಎಸ್‌ಒಎಸ್",
+                sos_message: "ತುರ್ತು ಸೇವೆಗಳು ಮತ್ತು ನಿಮ್ಮ ಪ್ರಾಥಮಿಕ ಸಂಪರ್ಕಕ್ಕೆ ತಿಳಿಸಲಾಗಿದೆ.",
+                banner_disclaimer: "ಇದು ವೈದ್ಯಕೀಯ ರೋಗನಿರ್ಣಯವಲ್ಲ. ಪ್ರಮಾಣೀಕೃತ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+                assessment_result: "ಮೌಲ್ಯಮಾಪನ ಫಲಿತಾಂಶ",
+                full_name: "ಪೂರ್ಣ ಹೆಸರು",
+                symptoms_list: ["ಜ್ವರ","ಕೆಮ್ಮು","ಆಯಾಸ","ತಲೆನೋವು","ಎದೆ ನೋವು","ಉಸಿರಾట ತೊಂದರೆ","ವಾಕರಿಕೆ","ವಾಂತಿ","ಹೊಟ್ಟೆ ನೋವು","ಕೀಲು ನೋವು","ಬೆನ್ನು ನೋವು","ತಲೆ ತಿರುಗುವಿಕೆ","ಆಗಾಗ ಮೂತ್ರ","ಅತಿಯಾದ ಬಾಯಾರಿಕೆ","ತೂಕ ಇಳಿಕೆ","ಊತ","ಮಸುಕಾದ ದೃಷ್ಟಿ","ಎದೆ ಬಡಿತ","ಹಸಿವಿಲ್ಲದಿರುವಿಕೆ","ಚರ್ಮ ದದ್ದು"]
+            },
+            te: {
+                language_name: "Telugu",
+                sos: "అత్యవసర",
+                hero_title: "AI ఆధారిత వ్యాధి అంచనా",
+                hero_sub: "రోగి డేటాను నమోదు చేసి తక్షణ AI విಶ್లేషణ పొందండి.",
+                patient_info: "రోగి సమాచారం",
+                age: "వయస్సు",
+                gender: "లింగం",
+                male: "పురుషుడు",
+                female: "స్త్రీ",
+                other: "ఇతర",
+                weight: "బరువు (కేజీ)",
+                height: "ఎత్తు (సెం.మీ)",
+                hemoglobin: "హిమోగ్లోబిన్",
+                bp: "రక్తపోటు",
+                sugar: "బ్లడ్ షుగర్",
+                vitals: "ప్రాణాధార సంకేతాలు",
+                upload_report: "ల్యాబ్ నివేదికను అప్‌లోడ్ చేయండి (.txt)",
+                upload_hint: "AI మీ నివేదిక నుండి డేటాను స్వయంచాలకంగా సంగ్రహిస్తుంది.",
+                symptoms: "లక్షణాలు",
+                select_symptoms: "వర్తించేవన్నీ ఎంచుకోండి",
+                additional_notes: "అదనపు గమనికలు",
+                analyze: "ఆరోగ్య ప్రమాదాన్ని విశ్లేషించండి",
+                history: "రోగి చరిత్ర",
+                no_history: "ఇంకా రికార్డులు లేవు",
+                processing: "MediScan AI మీ డేటాను విశ్ಲೇషిస్తోంది...",
+                risk_level: "మొత్తం ప్రమాదం",
+                top_conditions: "అగ్ర అంచనా పరిస్థితులు",
+                clinical_summary: "వైద్య సారాంశం",
+                recommendations: "సిఫార్సులు",
+                referral: "డాక్టర్ రిఫరల్",
+                find_hospital: "సమీప ఆసుపత్రులు",
+                find_pharmacy: "సమీప మందుల దుకాణాలు",
+                find_ambulance: "సమీప అంబులెన్స్ సేవలు",
+                download_report: "నివేదికను డౌన్‌లోడ్ చేయండి",
+                health_trends: "ఆరోగ్య ధోరణులు",
+                ai_chat: "AI ఆరోగ్య సహాయకుడు",
+                dashboard: "డ్యాష్‌బోర్డ్",
+                health_dashboard: "ఆరోగ్య డ్యాష్‌బోర్డ్",
+                welcome_back: "తిరిగి స్వాగతం",
+                new_analysis: "కొత్త విశ్లేషణ",
+                view_history: "చరిత్రను చూడండి",
+                sos_emergency: "SOS అత్యవసర",
+                recent_history: "ఇటీవలి చరిత్ర",
+                quick_services: "త్వరిత సేవలు",
+                sos_alert: "అత్యవసర SOS",
+                sos_message: "అత్యవసర సేవలు మరియు మీ ప్రాథమిక పరిచయానికి తెలియజేయబడింది.",
+                banner_disclaimer: "ఇది వైద్య నిర్ధారణ కాదు. ధృవీకరించబడిన వైద్యుడిని సంప్రదించండి.",
+                assessment_result: "అంచనా ఫలితం",
+                full_name: "పూర్తి పేరు",
+                symptoms_list: ["జ్వరం","దగ్గు","అలసట","తలనొప్పి","ఛాతీ నొప్పి","శ్వాస తీసుకోవడం కష్టం","వికారం","వాంతి","కడుపు నొప్పి","కీళ్ల నొప్పి","వీపు నొప్పి","తలతిరగడం","తరచుగా మూత్రం","అధిక దాహం","బరువు తగ్గడం","వాపు","మసకబారిన దృష్టి","గుండె దడ","ఆకలి లేకపోవడం","చర్మం దద్దుర్లు"]
+            },
+            ta: {
+                language_name: "Tamil",
+                sos: "அவசரம்",
+                hero_title: "AI அடிப்படையிலான நோய் கணிப்பு",
+                hero_sub: "நோயாளி தரவை உள்ளிட்டு உடனடி AI பகுப்பாய்வு பெறுங்கள்.",
+                patient_info: "நோயாளி தகவல்",
+                age: "வயது",
+                gender: "பாலினம்",
+                male: "ஆண்",
+                female: "பெண்",
+                other: "மற்றவை",
+                weight: "எடை (கிலோ)",
+                height: "உயரம் (செ.மீ)",
+                hemoglobin: "ஹீமோகுளோபின்",
+                bp: "இரத்த அழுத்தம்",
+                sugar: "இரத்த சர்க்கரை",
+                vitals: "உயிர் அறிகுறிகள்",
+                upload_report: "ஆய்வக அறிக்கையைப் பதிவேற்றவும் (.txt)",
+                upload_hint: "AI உங்கள் அறிக்கையிலிருந்து தரவை தானாகவே பிரித்தெடுக்கும்.",
+                symptoms: "அறிகுறிகள்",
+                select_symptoms: "பொருந்தும் அனைத்தையும் தேர்ந்தெடுக்கவும்",
+                additional_notes: "கூடுதல் குறிப்புகள்",
+                analyze: "ஆரோக்கிய ஆபத்தை பகுப்பாய்வு செய்யுங்கள்",
+                history: "நோயாளி வரலாறு",
+                no_history: "இன்னும் பதிவுகள் இல்லை",
+                processing: "MediScan AI உங்கள் தரவை பகுப்பாய்வு செய்கிறது...",
+                risk_level: "ஒட்டுமொத்த ஆபத்து",
+                top_conditions: "முக்கிய கணிக்கப்பட்ட நிலைமைகள்",
+                clinical_summary: "மருத்துவ சுருக்கம்",
+                recommendations: "பரிந்துரைகள்",
+                referral: "மருத்துவர் பரிந்துரை",
+                find_hospital: "அருகிலுள்ள மருத்துவமனைகள்",
+                find_pharmacy: "அருகிலுள்ள மருந்தகங்கள்",
+                find_ambulance: "அருகிலுள்ள ஆம்புலன்ஸ் சேவைகள்",
+                download_report: "அறிக்கையைப் பதிவிறக்கவும்",
+                health_trends: "ஆரோக்கிய போக்குகள்",
+                ai_chat: "AI சுகாதார உதவியாளர்",
+                dashboard: "டாஷ்போர்டு",
+                health_dashboard: "சுகாதார டாஷ்போர்டு",
+                welcome_back: "மீண்டும் வருக",
+                new_analysis: "புதிய பகுப்பாய்வு",
+                view_history: "வரலாற்றைக் காண்க",
+                sos_emergency: "SOS அவசரம்",
+                recent_history: "சமீபத்திய வரலாறு",
+                quick_services: "விரைவான சேவைகள்",
+                sos_alert: "அவசர SOS",
+                sos_message: "அவசர சேவைகள் மற்றும் உங்கள் முதன்மை தொடர்புக்கு தெரிவிக்கப்பட்டுள்ளது.",
+                banner_disclaimer: "இது ஒரு மருத்துவ நோயறிதல் அல்ல. சான்றளிக்கப்பட்ட மருத்துவரை அணுகவும்.",
+                assessment_result: "மதிப்பீட்டு முடிவு",
+                full_name: "முழு பெயர்",
+                symptoms_list: ["காய்ச்சல்","இருமல்","சோர்வு","தலைவலி","நெஞ்சு வலி","மூச்சு திணறல்","குமட்டல்","வாந்தி","வயிற்று வலி","மூட்டு வலி","முதுகு வலி","தலைசுற்றல்","அடிக்கடி சிறுநீர்","அதிக தாகం","எடை குறைவு","வீக்கம்","மங்கலான பார்வை","படபடப்பு","பசியின்மை","தோல் தடிப்பு"]
+            }
+        };
+
+        // --- State Management ---
+        let currentLang = 'en';
+        let history = JSON.parse(localStorage.getItem('mediscan_history') || '[]');
+        let chart = null;
+        let checkedSymptoms = new Set();
+        let selectedFile = null;
+        const apiKey = process.env.GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY || '';
+        const ai = new GoogleGenAI({ apiKey });
+        if (!apiKey) {
+            console.warn('Gemini API key is not configured. Set GEMINI_API_KEY in .env or VITE_GEMINI_API_KEY if using Vite env injection.');
+        }
+
+        // --- Initialize ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateLanguageUI();
+            updateHistoryUI();
+            updateDashboardUI();
+            initChart();
+            
+            document.getElementById('langSelect').addEventListener('change', (e) => {
+                currentLang = e.target.value;
+                updateLanguageUI();
+            });
+
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+            const fileList = document.getElementById('fileList');
+
+            if (dropZone && fileInput) {
+                dropZone.addEventListener('click', () => fileInput.click());
+                
+                dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('dragover');
+                });
+
+                dropZone.addEventListener('dragleave', () => {
+                    dropZone.classList.remove('dragover');
+                });
+
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('dragover');
+                    if (e.dataTransfer.files.length) {
+                        handleFileSelect(e.dataTransfer.files[0]);
+                    }
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length) {
+                        handleFileSelect(e.target.files[0]);
+                    }
+                });
+            }
+
+            const patientForm = document.getElementById('patientForm');
+            if (patientForm) patientForm.addEventListener('submit', handleFormSubmit);
+
+            const sosBtn = document.getElementById('sosBtn');
+            if (sosBtn) sosBtn.addEventListener('click', toggleSosModal);
+
+            const closeSosBtn = document.getElementById('closeSosBtn');
+            if (closeSosBtn) closeSosBtn.addEventListener('click', toggleSosModal);
+
+            const voiceInputBtn = document.getElementById('voiceInputBtn');
+            if (voiceInputBtn) voiceInputBtn.addEventListener('click', startVoiceInput);
+
+            const speakBtn = document.getElementById('speakBtn');
+            if (speakBtn) speakBtn.addEventListener('click', speakResults);
+
+            const findHospitalBtn = document.getElementById('findHospitalBtn');
+            if (findHospitalBtn) findHospitalBtn.addEventListener('click', findNearbyHospitals);
+
+            const downloadReportBtn = document.getElementById('downloadReportBtn');
+            if (downloadReportBtn) downloadReportBtn.addEventListener('click', downloadReport);
+
+            const findPharmacyBtn = document.getElementById('findPharmacyBtn');
+            if (findPharmacyBtn) findPharmacyBtn.addEventListener('click', () => findNearby('pharmacy'));
+
+            const findAmbulanceBtn = document.getElementById('findAmbulanceBtn');
+            if (findAmbulanceBtn) findAmbulanceBtn.addEventListener('click', () => findNearby('ambulance'));
+
+            const closeAmbulanceBtn = document.getElementById('closeAmbulanceBtn');
+            if (closeAmbulanceBtn) closeAmbulanceBtn.addEventListener('click', () => document.getElementById('ambulanceModal').classList.add('hidden'));
+
+            const labReportUpload = document.getElementById('labReportUpload');
+            if (labReportUpload) labReportUpload.addEventListener('change', handleFileUpload);
+            
+            // Login/Register Toggle
+            const toggleLogin = document.getElementById('toggleLogin');
+            if (toggleLogin) {
+                toggleLogin.addEventListener('click', () => {
+                    toggleLogin.classList.add('active');
+                    document.getElementById('toggleRegister').classList.remove('active');
+                    document.getElementById('loginFormView').style.display = 'block';
+                    document.getElementById('registerFormView').style.display = 'none';
+                });
+            }
+
+            const toggleRegister = document.getElementById('toggleRegister');
+            if (toggleRegister) {
+                toggleRegister.addEventListener('click', () => {
+                    toggleRegister.classList.add('active');
+                    document.getElementById('toggleLogin').classList.remove('active');
+                    document.getElementById('registerFormView').style.display = 'block';
+                    document.getElementById('loginFormView').style.display = 'none';
+                });
+            }
+
+            // Login Logic
+            const loginBtn = document.getElementById('loginBtn');
+            if (loginBtn) {
+                loginBtn.addEventListener('click', () => {
+                    const name = document.getElementById('loginName').value.trim();
+                    const pass = document.getElementById('loginPass').value;
+                    
+                    if (!name || !pass) {
+                        showToast('Please enter both name and access code.', 'error');
+                        return;
+                    }
+
+                    const users = JSON.parse(localStorage.getItem('mediscan_users') || '{}');
+                    
+                    if (users[name] && users[name] === pass) {
+                        localStorage.setItem('mediscan_user', name);
+                        enterApp(name);
+                    } else if (name === 'Admin' && pass === '1234') { // Fallback for demo
+                        localStorage.setItem('mediscan_user', name);
+                        enterApp(name);
+                    } else {
+                        showToast('Invalid name or access code.', 'error');
+                    }
+                });
+            }
+
+            const demoLoginBtn = document.getElementById('demoLoginBtn');
+            if (demoLoginBtn) {
+                demoLoginBtn.addEventListener('click', () => {
+                    const demoName = 'Guest User';
+                    localStorage.setItem('mediscan_user', demoName);
+                    enterApp(demoName);
+                    showToast('Logged in as Guest', 'success');
+                });
+            }
+
+            // Register Logic
+            const registerBtn = document.getElementById('registerBtn');
+            if (registerBtn) {
+                registerBtn.addEventListener('click', () => {
+                    const name = document.getElementById('regName').value.trim();
+                    const pass = document.getElementById('regPass').value;
+                    if (!name || !pass) {
+                        alert('Please fill all fields.');
+                        return;
+                    }
+                    const users = JSON.parse(localStorage.getItem('mediscan_users') || '{}');
+                    if (users[name]) {
+                        alert('User already exists.');
+                        return;
+                    }
+                    users[name] = pass;
+                    localStorage.setItem('mediscan_users', JSON.stringify(users));
+                    alert('Registration successful! Please login.');
+                    document.getElementById('toggleLogin').click();
+                });
+            }
+
+            function enterApp(name) {
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('appContent').style.display = 'flex';
+                document.getElementById('sidebar').style.display = 'flex';
+                document.getElementById('userNameDisplay').textContent = name;
+                document.getElementById('userInitial').textContent = name.charAt(0).toUpperCase();
+                showPage('dashboard');
+                lucide.createIcons();
+            }
+
+            // Check Login
+            const loggedInUser = localStorage.getItem('mediscan_user');
+            if (loggedInUser) {
+                enterApp(loggedInUser);
+            }
+
+            const sendChatBtn = document.getElementById('sendChatBtn');
+            if (sendChatBtn) sendChatBtn.addEventListener('click', handleChat);
+
+            const sendChatBtnDashboard = document.getElementById('sendChatBtnDashboard');
+            if (sendChatBtnDashboard) sendChatBtnDashboard.addEventListener('click', () => handleChat(true));
+
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', () => {
+                    localStorage.removeItem('mediscan_user');
+                    window.location.reload();
+                });
+            }
+
+            const sosBtnSidebar = document.getElementById('sosBtnSidebar');
+            if (sosBtnSidebar) {
+                sosBtnSidebar.addEventListener('click', toggleSosModal);
+            }
+
+            const saveDiagnosisBtn = document.getElementById('saveDiagnosisBtn');
+            if (saveDiagnosisBtn) saveDiagnosisBtn.addEventListener('click', saveOfficialDiagnosis);
+
+            const chatInput = document.getElementById('chatInput');
+            if (chatInput) {
+                chatInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') handleChat();
+                });
+            }
+
+            const chatInputDashboard = document.getElementById('chatInputDashboard');
+            if (chatInputDashboard) {
+                chatInputDashboard.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') handleChat(true);
+                });
+            }
+
+            document.querySelectorAll('.trend-tab').forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    document.querySelectorAll('.trend-tab').forEach(t => t.classList.remove('active'));
+                    e.target.classList.add('active');
+                    updateChart(e.target.dataset.chart);
+                });
+            });
+        });
+
+        // --- UI Functions ---
+        function updateLanguageUI() {
+            const t = translations[currentLang];
+            document.querySelectorAll('[data-t]').forEach(el => {
+                const key = el.dataset.t;
+                if (t[key]) el.textContent = t[key];
+            });
+            buildSymptomsGrid();
+        }
+
+        function buildSymptomsGrid() {
+            const grid = document.getElementById('symptomsGrid');
+            const list = translations[currentLang].symptoms_list;
+            const enList = translations.en.symptoms_list;
+            
+            grid.innerHTML = list.map((s, i) => `
+                <div class="symptom-check ${checkedSymptoms.has(enList[i]) ? 'checked' : ''}" onclick="toggleSymptom('${enList[i]}', this)">
+                    <span class="dot"></span>
+                    <span>${s}</span>
+                </div>
+            `).join('');
+        }
+
+        window.toggleSymptom = (symptom, el) => {
+            if (checkedSymptoms.has(symptom)) {
+                checkedSymptoms.delete(symptom);
+                el.classList.remove('checked');
+            } else {
+                checkedSymptoms.add(symptom);
+                el.classList.add('checked');
+            }
+        };
+
+        window.showPage = (page) => {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.sidebar-link').forEach(b => b.classList.remove('active'));
+            
+            const titles = {
+                dashboard: 'Dashboard Overview',
+                predict: 'New Health Analysis',
+                history: 'Patient History',
+                result: 'Analysis Result',
+                nearby: 'Nearby Medical Services'
+            };
+
+            document.getElementById('pageTitle').textContent = titles[page] || 'MediScan AI';
+
+            if (page === 'dashboard') {
+                document.getElementById('pageDashboard').classList.add('active');
+                document.getElementById('navDashboard').classList.add('active');
+                updateDashboardUI();
+            } else if (page === 'predict') {
+                document.getElementById('pagePredict').classList.add('active');
+                document.getElementById('navPredict').classList.add('active');
+            } else if (page === 'result') {
+                document.getElementById('pageResult').classList.add('active');
+            } else if (page === 'history') {
+                document.getElementById('pageHistory').classList.add('active');
+                document.getElementById('navHistory').classList.add('active');
+                updateHistoryUI();
+            } else if (page === 'nearby') {
+                document.getElementById('pageNearby').classList.add('active');
+                document.getElementById('navNearby').classList.add('active');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            // Close mobile sidebar
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar) sidebar.classList.remove('open');
+        };
+
+        window.toggleSidebar = () => {
+            document.getElementById('sidebar').classList.toggle('open');
+        };
+
+        function updateDashboardUI() {
+            const list = document.getElementById('historyListDashboard');
+            if (!list) return;
+            
+            // Update Stats
+            const statTotal = document.getElementById('statTotal');
+            const statLow = document.getElementById('statLow');
+            const statHigh = document.getElementById('statHigh');
+            
+            if (statTotal) statTotal.textContent = history.length;
+            if (statLow) statLow.textContent = history.filter(h => h.results.risk_level.toUpperCase() === 'LOW').length;
+            if (statHigh) statHigh.textContent = history.filter(h => h.results.risk_level.toUpperCase() === 'HIGH').length;
+
+            if (history.length === 0) {
+                list.innerHTML = `<div style="text-align: center; padding: 2rem; color: var(--muted); font-style: italic;">No recent activity</div>`;
+                return;
+            }
+
+            list.innerHTML = history.slice(0, 3).map((item, idx) => `
+                <div class="history-item" onclick="viewHistoryItem(${idx})" style="padding: 1rem; border-bottom: 1px solid var(--border); transition: all 0.2s; cursor: pointer; display: flex; align-items: center; gap: 1rem;">
+                    <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(0,212,255,0.1); display: flex; align-items: center; justify-content: center; color: var(--cyan);">
+                        <i data-lucide="file-text"></i>
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="font-weight: 700; font-size: 0.95rem;">${item.results.conditions[0].name}</div>
+                            <span class="risk-badge ${item.results.risk_level.toUpperCase()}" style="font-size: 0.6rem;">${item.results.risk_level}</span>
+                        </div>
+                        <div style="font-size: 0.75rem; color: var(--muted); margin-top: 2px;">
+                            ${new Date(item.date).toLocaleDateString()} • ${item.inputs.full_name || 'Patient'}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function updateHistoryUI() {
+            const list = document.getElementById('historyList');
+            if (history.length === 0) {
+                list.innerHTML = `<div style="text-align: center; padding: 3rem; color: var(--muted); font-style: italic;">${translations[currentLang].no_history}</div>`;
+                return;
+            }
+
+            list.innerHTML = history.map((item, idx) => `
+                <div class="history-item" onclick="viewHistoryItem(${idx})" style="padding: 1.25rem; border-bottom: 1px solid var(--border); transition: all 0.2s; cursor: pointer; display: flex; align-items: center; gap: 1.5rem;">
+                    <div style="width: 50px; height: 50px; border-radius: 12px; background: rgba(0,212,255,0.1); display: flex; align-items: center; justify-content: center; color: var(--cyan);">
+                        <i data-lucide="user"></i>
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                            <h4 style="font-family: var(--font-head); font-weight: 700; font-size: 1.1rem;">${item.inputs.full_name || 'Patient Record'}</h4>
+                            <span class="risk-badge ${item.results.risk_level.toUpperCase()}" style="font-size: 0.7rem;">${item.results.risk_level}</span>
+                        </div>
+                        <div style="display: flex; gap: 1rem; font-size: 0.85rem; color: var(--muted);">
+                            <span><i data-lucide="calendar" style="width: 14px; height: 14px; display: inline; vertical-align: middle; margin-right: 4px;"></i> ${new Date(item.date).toLocaleDateString()}</span>
+                            <span><i data-lucide="clock" style="width: 14px; height: 14px; display: inline; vertical-align: middle; margin-right: 4px;"></i> ${new Date(item.date).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                        </div>
+                        ${item.officialDiagnosis ? `
+                            <div style="margin-top: 10px; padding: 8px 12px; background: rgba(16, 185, 129, 0.1); border-radius: 6px; font-size: 0.8rem; color: var(--green); display: flex; align-items: center; gap: 8px;">
+                                <i data-lucide="check-circle" style="width: 14px; height: 14px;"></i>
+                                <strong>Diagnosis:</strong> ${item.officialDiagnosis}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <i data-lucide="chevron-right" style="color: var(--muted);"></i>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        let currentResultIdx = -1;
+
+        window.viewHistoryItem = (idx) => {
+            currentResultIdx = idx;
+            const item = history[idx];
+            displayResults(item.results);
+            
+            // Populate diagnosis if exists
+            document.getElementById('officialDiagnosisInput').value = item.officialDiagnosis || '';
+            
+            showPage('result');
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.style.cssText = `
+                padding: 12px 24px;
+                border-radius: 12px;
+                background: ${type === 'success' ? 'var(--green)' : type === 'error' ? 'var(--red)' : 'var(--cyan)'};
+                color: ${type === 'success' || type === 'error' ? '#fff' : '#000'};
+                font-weight: 600;
+                font-size: 0.9rem;
+                box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+                animation: slideIn 0.3s ease-out forwards;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            `;
+            
+            const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info';
+            toast.innerHTML = `<i data-lucide="${icon}" style="width: 18px; height: 18px;"></i> ${message}`;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease-in forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        async function compressImage(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        
+                        // Max dimensions
+                        const MAX_WIDTH = 1200;
+                        const MAX_HEIGHT = 1200;
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height) {
+                            if (width > MAX_WIDTH) {
+                                height *= MAX_WIDTH / width;
+                                width = MAX_WIDTH;
+                            }
+                        } else {
+                            if (height > MAX_HEIGHT) {
+                                width *= MAX_HEIGHT / height;
+                                height = MAX_HEIGHT;
+                            }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        // Export as JPEG with 0.7 quality
+                        resolve(canvas.toDataURL('image/jpeg', 0.7));
+                    };
+                };
+            });
+        }
+
+        async function handleFileSelect(file) {
+            if (file.size > 10 * 1024 * 1024) { // Increased to 10MB since we compress
+                alert("File size exceeds 10MB limit.");
+                return;
+            }
+            selectedFile = file;
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = `
+                <div class="file-preview">
+                    <i data-lucide="file" class="w-4 h-4"></i>
+                    <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${file.name}</span>
+                    <button type="button" onclick="removeFile()" style="color: var(--red); background: none; border: none; cursor: pointer; display: flex; align-items: center;">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `;
+            lucide.createIcons();
+
+            // Auto-extract data
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const loadingText = loadingOverlay.querySelector('.loading-text');
+            const originalText = loadingText.textContent;
+            
+            loadingOverlay.classList.add('show');
+            loadingText.textContent = "Processing image...";
+            const loadingSubText = document.getElementById('loadingSubText');
+            if (loadingSubText) loadingSubText.textContent = "Compressing for faster scan...";
+
+            try {
+                if (!apiKey) {
+                    showToast('Gemini API key is missing. Configure GEMINI_API_KEY in .env.', 'error');
+                    loadingOverlay.classList.remove('show');
+                    return;
+                }
+
+                let fileData;
+                if (file.type.startsWith('image/')) {
+                    fileData = await compressImage(file);
+                } else {
+                    loadingText.textContent = "Preparing file...";
+                    if (loadingSubText) loadingSubText.textContent = "Encoding document...";
+                    fileData = await fileToBase64(file);
+                }
+                
+                loadingText.textContent = "AI Scanning Report...";
+                if (loadingSubText) loadingSubText.textContent = "Extracting medical metrics...";
+                const extractedData = await extractDataFromFile(fileData);
+                const filled = populateForm(extractedData);
+                
+                if (filled > 0) {
+                    showToast(`Successfully extracted ${filled} data points!`, 'success');
+                } else {
+                    showToast("Report scanned, but no medical metrics were found.", 'info');
+                }
+            } catch (error) {
+                console.error("Extraction failed:", error);
+                showToast("Failed to extract data from report.", 'error');
+            } finally {
+                loadingOverlay.classList.remove('show');
+                loadingText.textContent = originalText;
+            }
+        }
+
+        function handleFileUpload(event) {
+            if (!event?.target?.files?.length) return;
+            handleFileSelect(event.target.files[0]);
+        }
+
+        async function extractDataFromFile(fileData) {
+            const prompt = `
+                Extract medical metrics from this report. 
+                Return a JSON object with these EXACT keys (use null if not found):
+                {
+                    "full_name": "string",
+                    "age": number,
+                    "gender": "male/female/other",
+                    "weight": number,
+                    "height": number,
+                    "bp_sys": number,
+                    "bp_dia": number,
+                    "sugar": number,
+                    "hemoglobin": number,
+                    "symptoms_text": "string (any notes or findings)"
+                }
+                IMPORTANT: For gender, use ONLY lowercase "male", "female", or "other".
+            `;
+
+            // Fallback for mimeType if selectedFile.type is empty
+            let mimeType = selectedFile.type;
+            if (!mimeType) {
+                const ext = selectedFile.name.split('.').pop().toLowerCase();
+                if (ext === 'pdf') mimeType = 'application/pdf';
+                else if (['jpg', 'jpeg'].includes(ext)) mimeType = 'image/jpeg';
+                else if (ext === 'png') mimeType = 'image/png';
+                else mimeType = 'application/octet-stream';
+            }
+
+            const response = await ai.models.generateContent({
+                model: "gemini-3-flash-preview",
+                contents: [
+                    { text: prompt },
+                    {
+                        inlineData: {
+                            mimeType: mimeType,
+                            data: fileData.split(',')[1]
+                        }
+                    }
+                ],
+                config: { responseMimeType: "application/json" }
+            });
+            
+            return JSON.parse(response.text);
+        }
+
+        function populateForm(data) {
+            if (!data) return;
+            const form = document.getElementById('patientForm');
+            
+            const setVal = (name, val) => {
+                const el = form.querySelector(`[name="${name}"]`);
+                if (el && val !== null && val !== undefined) {
+                    el.value = val;
+                    // Trigger change event for any listeners
+                    el.dispatchEvent(new Event('change'));
+                    return true;
+                }
+                return false;
+            };
+
+            let filledCount = 0;
+            if (setVal('full_name', data.full_name)) filledCount++;
+            if (setVal('age', data.age)) filledCount++;
+            
+            // Normalize gender
+            if (data.gender) {
+                const g = data.gender.toLowerCase();
+                if (['male', 'female', 'other'].includes(g)) {
+                    if (setVal('gender', g)) filledCount++;
+                }
+            }
+
+            if (setVal('weight', data.weight)) filledCount++;
+            if (setVal('height', data.height)) filledCount++;
+            if (setVal('bp_sys', data.bp_sys)) filledCount++;
+            if (setVal('bp_dia', data.bp_dia)) filledCount++;
+            if (setVal('sugar', data.sugar)) filledCount++;
+            if (setVal('hemoglobin', data.hemoglobin)) filledCount++;
+            if (setVal('symptoms_text', data.symptoms_text)) filledCount++;
+            
+            // Highlight fields that were auto-filled
+            form.querySelectorAll('input, select, textarea').forEach(el => {
+                if (el.value && el.name !== 'full_name' && el.name !== 'gender') {
+                    el.classList.add('highlight-fill');
+                    setTimeout(() => el.classList.remove('highlight-fill'), 3000);
+                }
+            });
+
+            if (filledCount > 0) {
+                console.log(`Auto-filled ${filledCount} fields from report.`);
+            }
+            return filledCount;
+        }
+
+        window.removeFile = () => {
+            selectedFile = null;
+            const fileList = document.getElementById('fileList');
+            if (fileList) fileList.innerHTML = '';
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput) fileInput.value = '';
+        };
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        // --- Core Logic ---
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const inputs = Object.fromEntries(formData.entries());
+            inputs.symptoms = Array.from(checkedSymptoms).join(', ');
+            
+            // Manual Validation
+            if (!selectedFile) {
+                const requiredFields = ['full_name', 'age', 'gender', 'weight', 'height', 'bp_sys', 'bp_dia', 'sugar', 'hemoglobin'];
+                const missing = requiredFields.filter(f => !inputs[f]);
+                if (missing.length > 0) {
+                    showToast("Please fill in all required fields or upload a report.", 'error');
+                    // Highlight missing
+                    missing.forEach(f => {
+                        const el = e.target.querySelector(`[name="${f}"]`);
+                        if (el) {
+                            el.style.borderColor = 'var(--red)';
+                            setTimeout(() => el.style.borderColor = '', 3000);
+                        }
+                    });
+                    return;
+                }
+            } else {
+                // If file is present, at least require a name for the record
+                if (!inputs.full_name) {
+                    showToast("Please enter the patient's name.", 'error');
+                    e.target.querySelector('[name="full_name"]').style.borderColor = 'var(--red)';
+                    return;
+                }
+            }
+
+            document.getElementById('loadingOverlay').classList.add('show');
+            const loadingText = document.getElementById('loadingOverlay').querySelector('.loading-text');
+            const loadingSubText = document.getElementById('loadingSubText');
+            const originalText = loadingText.textContent;
+            const originalSubText = loadingSubText ? loadingSubText.textContent : "";
+
+            try {
+                let fileData = null;
+                if (selectedFile) {
+                    loadingText.textContent = "Preparing medical report...";
+                    if (loadingSubText) loadingSubText.textContent = "Optimizing for faster analysis...";
+                    if (selectedFile.type.startsWith('image/')) {
+                        fileData = await compressImage(selectedFile);
+                    } else {
+                        fileData = await fileToBase64(selectedFile);
+                    }
+                }
+
+                loadingText.textContent = "AI Analysis in progress...";
+                if (loadingSubText) loadingSubText.textContent = "Checking against medical benchmarks...";
+                const results = await getAIAnalysis(inputs, fileData);
+                displayResults(results);
+                currentResultIdx = 0; // The one we just added
+                saveToHistory(inputs, results);
+                updateChart('bp');
+                
+                // Reset diagnosis input
+                document.getElementById('officialDiagnosisInput').value = '';
+                
+                // Reset file
+                removeFile();
+                
+                showPage('result');
+            } catch (error) {
+                console.error("Analysis failed:", error);
+                let errorMsg = "AI Analysis failed. Please try again.";
+                if (error.message && error.message.includes("API key not valid")) {
+                    errorMsg = "Invalid API Key. Please check your Gemini API key in the Settings menu.";
+                } else if (error.message && error.message.includes("quota")) {
+                    errorMsg = "AI Quota exceeded. Please try again later.";
+                }
+                showToast(errorMsg, 'error');
+            } finally {
+                document.getElementById('loadingOverlay').classList.remove('show');
+                if (loadingText) loadingText.textContent = originalText;
+                if (loadingSubText) loadingSubText.textContent = originalSubText;
+            }
+        }
+
+        async function getAIAnalysis(inputs, fileData = null) {
+            const prompt = `
+                Act as a medical diagnostic assistant for rural India. 
+                Analyze these patient metrics:
+                - Name: ${inputs.full_name}
+                - Age: ${inputs.age}
+                - Gender: ${inputs.gender}
+                - Weight: ${inputs.weight}kg
+                - Height: ${inputs.height}cm
+                - BP: ${inputs.bp_sys}/${inputs.bp_dia}
+                - Blood Sugar: ${inputs.sugar}mg/dL
+                - Hemoglobin: ${inputs.hemoglobin}g/dL
+                - Symptoms: ${inputs.symptoms}
+                - Notes: ${inputs.symptoms_text}
+
+                ${fileData ? "A medical report (image or PDF) has been attached. Please analyze it along with the metrics." : ""}
+
+                IMPORTANT: ALL text fields in the JSON response (including condition names, summary, recommendations, doctor type, and reason) MUST be written in ${translations[currentLang].language_name || 'English'}.
+
+                Provide a structured JSON response:
+                {
+                    "conditions": [
+                        {"name": "Condition 1", "probability": "85%"},
+                        {"name": "Condition 2", "probability": "40%"},
+                        {"name": "Condition 3", "probability": "15%"}
+                    ],
+                    "risk_level": "Low/Medium/High",
+                    "summary": "A concise clinical summary in 3 sentences.",
+                    "recommendations": ["Rec 1", "Rec 2", "Rec 3", "Rec 4", "Rec 5"],
+                    "doctor": {
+                        "type": "Specialist Type",
+                        "urgency": "Immediate/Within 24h/Routine",
+                        "reason": "Why this specialist is needed."
+                    }
+                }
+            `;
+
+            const contents = [{ text: prompt }];
+            if (fileData) {
+                contents.push({
+                    inlineData: {
+                        mimeType: selectedFile.type,
+                        data: fileData.split(',')[1]
+                    }
+                });
+            }
+
+            const response = await ai.models.generateContent({
+                model: "gemini-3-flash-preview",
+                contents: contents,
+                config: { responseMimeType: "application/json" }
+            });
+
+            return JSON.parse(response.text);
+        }
+
+        function displayResults(results) {
+            const banner = document.getElementById('riskBanner');
+            const badge = document.getElementById('riskBadge');
+            const icon = document.getElementById('riskIcon');
+            const desc = document.getElementById('riskDescription');
+
+            const risk = results.risk_level.toUpperCase();
+            banner.className = `risk-banner ${risk}`;
+            badge.className = `risk-badge ${risk}`;
+            badge.textContent = risk;
+            desc.textContent = results.summary;
+
+            if (risk === 'HIGH') icon.textContent = '🚨';
+            else if (risk === 'MEDIUM') icon.textContent = '⚠️';
+            else icon.textContent = '✅';
+
+            // Conditions
+            const condList = document.getElementById('conditionsList');
+            condList.innerHTML = results.conditions.map(c => {
+                const prob = parseInt(c.probability);
+                let barColor = 'var(--green)';
+                if (prob > 70) barColor = 'var(--red)';
+                else if (prob > 40) barColor = 'var(--yellow)';
+
+                return `
+                    <div class="disease-item">
+                        <div style="display: flex; justify-content: space-between; font-weight: 600; font-size: 0.9rem;">
+                            <span>${c.name}</span>
+                            <span style="color: ${barColor};">${c.probability}</span>
+                        </div>
+                        <div class="disease-bar-wrap">
+                            <div class="disease-bar" style="width: ${c.probability}; background: ${barColor};"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Recommendations
+            const recList = document.getElementById('recommendationsList');
+            recList.innerHTML = results.recommendations.map(r => `
+                <div class="advice-item">
+                    <span class="advice-dot">◆</span>
+                    <span>${r}</span>
+                </div>
+            `).join('');
+
+            // Doctor
+            document.getElementById('doctorType').textContent = results.doctor.type;
+            document.getElementById('urgencyBadge').textContent = results.doctor.urgency.toUpperCase();
+            document.getElementById('doctorReason').textContent = results.doctor.reason;
+
+            lucide.createIcons();
+        }
+
+        function saveOfficialDiagnosis() {
+            if (currentResultIdx === -1) return;
+            const diagnosis = document.getElementById('officialDiagnosisInput').value.trim();
+            if (!diagnosis) return;
+
+            history[currentResultIdx].officialDiagnosis = diagnosis;
+            localStorage.setItem('mediscan_history', JSON.stringify(history));
+            updateHistoryUI();
+            alert("Doctor's diagnosis saved to history.");
+        }
+
+        function saveToHistory(inputs, results) {
+            const record = {
+                date: new Date().toISOString(),
+                inputs,
+                results,
+                officialDiagnosis: null
+            };
+            history.unshift(record);
+            if (history.length > 20) history.pop();
+            localStorage.setItem('mediscan_history', JSON.stringify(history));
+            updateHistoryUI();
+            updateDashboardUI();
+        }
+
+        // --- Features ---
+        function findNearbyHospitals() {
+            window.open('https://www.google.com/maps/search/hospitals+near+me', '_blank');
+        }
+
+        function findNearby(type) {
+            if (type === 'ambulance') {
+                document.getElementById('ambulanceModal').classList.remove('hidden');
+                startAmbulanceTracking();
+                
+                // Add to chat
+                const container = document.getElementById('chatContainerDashboard');
+                const msg = currentLang === 'hi' ? 
+                    "🚑 एम्बुलेंस सेवा का अनुरोध किया गया है। संपर्क: +91 98765 43210। आप ट्रैकिंग विंडो में लाइव स्थान देख सकते हैं।" : 
+                    "🚑 Ambulance service has been requested. Contact: +91 98765 43210. You can track the live location in the tracking window.";
+                if (container) {
+                    container.innerHTML += `<div class="chat-msg ai">${msg}</div>`;
+                    container.scrollTop = container.scrollHeight;
+                }
+                return;
+            }
+            showPage('nearby');
+        }
+
+        window.openNearby = (type) => {
+            const query = type === 'pharmacy' ? 'pharmacy+near+me' : (type === 'hospital' ? 'hospitals+near+me' : `${type}+near+me`);
+            window.open(`https://www.google.com/maps/search/${query}`, '_blank');
+        };
+
+        let trackingInterval = null;
+        function startAmbulanceTracking() {
+            const marker = document.getElementById('ambulanceMarker');
+            let pos = 50;
+            if (trackingInterval) clearInterval(trackingInterval);
+            trackingInterval = setInterval(() => {
+                pos -= 2;
+                if (pos < 20) pos = 50;
+                marker.style.top = pos + '%';
+                marker.style.left = pos + '%';
+            }, 1000);
+        }
+
+        function toggleSosModal() {
+            const modal = document.getElementById('sosModal');
+            modal.classList.toggle('hidden');
+            // Reset states
+            document.getElementById('sosInitial').classList.remove('hidden');
+            document.getElementById('sosSending').classList.add('hidden');
+            document.getElementById('sosSent').classList.add('hidden');
+        }
+
+        window.simulateEmergencyCall = () => {
+            document.getElementById('sosInitial').classList.add('hidden');
+            document.getElementById('sosSending').classList.remove('hidden');
+            
+            setTimeout(() => {
+                document.getElementById('sosSending').classList.add('hidden');
+                document.getElementById('sosSent').classList.remove('hidden');
+                
+                // Add to chat
+                const container = document.getElementById('chatContainer');
+                const msg = "🚨 EMERGENCY: SOS Alerts have been broadcasted to local authorities and your emergency contacts.";
+                container.innerHTML += `<div class="chat-msg ai" style="border-left: 4px solid var(--red);">${msg}</div>`;
+                container.scrollTop = container.scrollHeight;
+            }, 3000);
+        };
+
+        window.generateReport = async function() {
+            const latest = history[0];
+            if (!latest) {
+                alert("No analysis data found. Please run a scan first.");
+                return;
+            }
+
+            const content = `
+MEDI-SCAN AI HEALTH REPORT
+Generated: ${new Date(latest.date).toLocaleString()}
+User: ${localStorage.getItem('mediscan_user') || 'N/A'}
+-------------------------------------------
+PATIENT DETAILS:
+Name: ${latest.inputs.full_name || 'N/A'}
+Age: ${latest.inputs.age}
+Gender: ${latest.inputs.gender}
+Weight: ${latest.inputs.weight}kg
+Height: ${latest.inputs.height}cm
+BP: ${latest.inputs.bp_sys}/${latest.inputs.bp_dia}
+Sugar: ${latest.inputs.sugar}mg/dL
+Hemoglobin: ${latest.inputs.hemoglobin}g/dL
+Symptoms: ${latest.inputs.symptoms}
+Notes: ${latest.inputs.symptoms_text}
+
+ASSESSMENT RESULTS:
+Risk Level: ${latest.results.risk_level}
+Predicted Conditions:
+${latest.results.conditions.map(c => `- ${c.name} (${c.probability})`).join('\n')}
+
+SUMMARY:
+${latest.results.summary}
+
+RECOMMENDATIONS:
+${latest.results.recommendations.map(r => `- ${r}`).join('\n')}
+
+DOCTOR REFERRAL:
+Type: ${latest.results.doctor.type}
+Urgency: ${latest.results.doctor.urgency}
+Reason: ${latest.results.doctor.reason}
+-------------------------------------------
+Disclaimer: This is an AI-generated assessment. Please consult a doctor.
+            `;
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `MediScan_Report_${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        async function handleChat(isDashboard = false) {
+            const inputId = isDashboard ? 'chatInputDashboard' : 'chatInput';
+            const containerId = 'chatContainerDashboard'; // Default to dashboard container for now
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) return;
+
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML += `<div class="chat-msg user">${text}</div>`;
+            input.value = '';
+            container.scrollTop = container.scrollHeight;
+
+            try {
+                const prompt = `Context: I am a patient using MediScan AI. My latest symptoms were: ${history[0]?.inputs.symptoms || 'None'}. Question: ${text}. Please answer in ${translations[currentLang].language_name || 'English'}.`;
+                
+                const response = await ai.models.generateContent({
+                    model: "gemini-3-flash-preview",
+                    contents: prompt,
+                    config: {
+                        systemInstruction: "You are a helpful medical assistant. Keep answers brief (max 3 sentences) and always advise consulting a real doctor for serious issues."
+                    }
+                });
+
+                const responseText = response.text;
+
+                container.innerHTML += `<div class="chat-msg ai">${responseText}</div>`;
+                container.scrollTop = container.scrollHeight;
+            } catch (error) {
+                console.error("Chat failed:", error);
+                let errorMsg = "Sorry, I couldn't process that.";
+                if (error.message && error.message.includes("API key not valid")) {
+                    errorMsg = "Invalid API Key. Please check Settings.";
+                }
+                container.innerHTML += `<div class="chat-msg ai">${errorMsg}</div>`;
+                container.scrollTop = container.scrollHeight;
+            }
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('trendsChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Value',
+                        data: [],
+                        borderColor: '#00d4ff',
+                        backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: false, grid: { color: '#1a3050' }, ticks: { color: '#6b8fa8' } },
+                        x: { grid: { display: false }, ticks: { color: '#6b8fa8' } }
+                    }
+                }
+            });
+            updateChart('bp');
+        }
+
+        function updateChart(type) {
+            if (!chart) return;
+            const data = history.slice(0, 7).reverse();
+            chart.data.labels = data.map(item => new Date(item.date).toLocaleDateString());
+            
+            if (type === 'bp') {
+                chart.data.datasets[0].label = 'Systolic BP';
+                chart.data.datasets[0].data = data.map(item => item.inputs.bp_sys);
+                chart.data.datasets[0].borderColor = '#00d4ff';
+            } else {
+                chart.data.datasets[0].label = 'Blood Sugar';
+                chart.data.datasets[0].data = data.map(item => item.inputs.sugar);
+                chart.data.datasets[0].borderColor = '#ffcc00';
+            }
+            chart.update();
+        }
+
+        window.resetForm = () => {
+            document.getElementById('patientForm').reset();
+            checkedSymptoms.clear();
+            buildSymptomsGrid();
+        };
+
+        function getMockData() {
+            return {
+                conditions: [
+                    { name: "Iron Deficiency Anemia", probability: "75%" },
+                    { name: "Hypertension", probability: "45%" },
+                    { name: "Mild Dehydration", probability: "30%" }
+                ],
+                risk_level: "Medium",
+                summary: "The patient shows signs of low hemoglobin and elevated blood pressure. Symptoms suggest potential anemia which needs confirmation through blood tests.",
+                recommendations: [
+                    "Increase intake of iron-rich foods like spinach and jaggery.",
+                    "Monitor blood pressure daily for a week.",
+                    "Stay well-hydrated with clean water.",
+                    "Avoid excessive salt in diet.",
+                    "Schedule a full blood count test."
+                ],
+                doctor: {
+                    type: "General Physician",
+                    urgency: "Within 48 hours",
+                    reason: "Evaluation of potential anemia and hypertension."
+                }
+            };
+        }
+    </script>
+</body>
+</html>

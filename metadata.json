@@ -1,0 +1,5 @@
+{
+  "name": "MediScan AI",
+  "description": "An AI-powered healthcare risk assessment and patient support system tailored for rural India, featuring multilingual support, voice input, and health trend visualization.",
+  "requestFramePermissions": ["microphone"]
+}
